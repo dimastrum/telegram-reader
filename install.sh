@@ -2,17 +2,17 @@
 set -euo pipefail
 umask 077
 for cmd in git docker; do
-  command -v "$cmd" >/dev/null || { echo "Install $cmd first." >&2; exit 1; }
+  command -v "$cmd" >/dev/null || { echo "Сначала установите $cmd." >&2; exit 1; }
 done
 docker compose version >/dev/null
 docker info >/dev/null
 dir="${INSTALL_DIR:-$HOME/telegram-reader}"
 repo=https://github.com/dimastrum/telegram-reader.git
 if [[ -d "$dir/.git" ]]; then
-  [[ "$(git -C "$dir" remote get-url origin)" == "$repo" ]] || { echo "Unexpected origin" >&2; exit 1; }
+  [[ "$(git -C "$dir" remote get-url origin)" == "$repo" ]] || { echo "Неожиданный адрес репозитория" >&2; exit 1; }
   git -C "$dir" pull --ff-only
 elif [[ -e "$dir" ]]; then
-  echo "Destination already exists: $dir" >&2; exit 1
+  echo "Каталог уже существует: $dir" >&2; exit 1
 else
   git clone "$repo" "$dir"
 fi
@@ -24,41 +24,47 @@ if [[ ! -e .env ]]; then
 fi
 chmod 600 .env
 docker compose build
-printf '\nInstalled in %s\nEdit .env with your Telegram API credentials, then run:\n  cd %q\n  docker compose run --rm reader auth\n' "$dir" "$dir"
-
+printf '\nУстановка завершена: %s\n' "$dir"
 cat <<'GUIDE'
 
-=== Telegram API credentials ===
-1. Open https://my.telegram.org/
-2. Sign in with your Telegram phone number and confirmation code.
-3. Select "API development tools".
-4. Create an application (if you do not already have one):
+=== Получение API ID и API Hash ===
+1. Откройте https://my.telegram.org/
+2. Войдите по номеру телефона и коду из Telegram.
+3. Выберите API development tools.
+4. Создайте приложение (если его ещё нет):
    App title: Telegram Reader
-   Short name: telegramreader (or another available alphanumeric name)
+   Short name: telegramreader (или другое свободное имя латиницей)
    Platform: Other
-   URL: leave empty
+   URL: оставьте пустым
    Description: Personal Telegram message reader
-5. Copy App api_id and App api_hash.
-   Official guide: https://core.telegram.org/api/obtaining_api_id
+5. Скопируйте App api_id и App api_hash.
+   Документация: https://core.telegram.org/api/obtaining_api_id
 
 GUIDE
-printf 'Edit your local credentials:\n  cd %q\n  nano .env\n' "$dir"
+printf 'Откройте файл настроек:\n  cd %q\n  nano .env\n' "$dir"
 cat <<'GUIDE'
-Example .env (replace both values):
+Пример содержимого .env (подставьте свои значения):
   TG_API_ID=12345678
   TG_API_HASH=your_api_hash_here
 
-Save in nano: Ctrl+O, Enter, Ctrl+X.
+Сохраните файл: Ctrl+O, Enter, Ctrl+X.
 
-Then sign in:
+=== Авторизация в Telegram ===
   docker compose run --rm reader auth
 
-Enter your phone (+country code), Telegram login code and 2FA password if requested.
-Alternatively, scan a QR code from another screen:
+Введите номер телефона в международном формате, код из Telegram
+и пароль двухэтапной аутентификации, если он запрошен.
+
+Альтернативный вход по QR-коду:
   docker compose run --rm reader auth-qr
 
-Verify:
+На телефоне откройте Telegram → Настройки → Устройства →
+Подключить устройство и отсканируйте QR-код с другого экрана.
+
+=== Проверка авторизации ===
   docker compose run --rm reader status
 
-Never share your API hash, login code, password or session file.
+Ожидаемый результат: {"authorized": true}
+
+Не передавайте никому API Hash, код входа, пароль и файл сессии.
 GUIDE
