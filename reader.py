@@ -20,7 +20,7 @@ async def main():
         p.error("history requires --chat")
     if a.command == "search" and not a.query:
         p.error("search requires --query")
-    client = TelegramClient("/data/account", int(os.environ["TG_API_ID"]), os.environ["TG_API_HASH"])
+    client = TelegramClient("/data/account", int(os.environ["TG_API_ID"]), os.environ["TG_API_HASH"], device_model="Home server", system_version="Linux", lang_code="ru", system_lang_code="ru-RU")
     await client.connect()
     try:
         if a.command == "auth-qr":
