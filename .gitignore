@@ -229,3 +229,6 @@ data/
 *.session*
 venv/
 __pycache__/
+
+/kurigram-test/
+/telethon-test/
