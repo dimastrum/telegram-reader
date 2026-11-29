@@ -16,7 +16,7 @@ READ_RPC = frozenset(
         (functions.channels, ("GetChannelsRequest", "GetMessagesRequest")),
         (functions.users, ("GetUsersRequest",)),
         (functions.contacts, ("ResolveUsernameRequest",)),
-        (functions.updates, ("GetStateRequest",)),
+        (functions.updates, ("GetStateRequest", "GetDifferenceRequest")),
         (functions.help, ("GetConfigRequest",)),
     ]
     for name in names if hasattr(namespace, name)
