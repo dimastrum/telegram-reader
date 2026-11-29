@@ -1,2 +1,2 @@
-Telethon==1.46.0
+Telethon==1.43.1
 qrcode==8.2
