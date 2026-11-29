@@ -9,7 +9,7 @@ os.umask(0o077)
 
 async def main():
     p = argparse.ArgumentParser()
-    p.add_argument("command", choices=["auth", "status", "dialogs", "history", "search"])
+    p.add_argument("command", choices=["auth", "auth-qr", "status", "dialogs", "history", "search"])
     p.add_argument("--chat")
     p.add_argument("--query")
     p.add_argument("--limit", type=int, default=30)
@@ -23,6 +23,19 @@ async def main():
     client = TelegramClient("/data/account", int(os.environ["TG_API_ID"]), os.environ["TG_API_HASH"])
     await client.connect()
     try:
+        if a.command == "auth-qr":
+            if not await client.is_user_authorized():
+                qr = await client.qr_login()
+                print("Open this private login link on your Telegram device:", flush=True)
+                print(qr.url, flush=True)
+                try:
+                    await qr.wait()
+                except errors.SessionPasswordNeededError:
+                    await client.sign_in(password=getpass("2FA password: "))
+                except asyncio.TimeoutError:
+                    raise SystemExit("Login link expired; run auth-qr again")
+            print("Authorized")
+            return
         if a.command == "auth":
             if not await client.is_user_authorized():
                 phone = input('Phone (+country code): ').strip()
