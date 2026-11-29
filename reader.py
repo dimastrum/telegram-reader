@@ -27,7 +27,12 @@ async def main():
             if not await client.is_user_authorized():
                 qr = await client.qr_login()
                 print("Open this private login link on your Telegram device:", flush=True)
-                print(qr.url, flush=True)
+                import qrcode
+                image = qrcode.QRCode(border=4)
+                image.add_data(qr.url)
+                image.make(fit=True)
+                image.print_ascii(tty=False, invert=True)
+                print("Scan the QR code in Telegram before it expires.", flush=True)
                 try:
                     await qr.wait()
                 except errors.SessionPasswordNeededError:
