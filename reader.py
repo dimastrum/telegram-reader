@@ -1,0 +1,50 @@
+import argparse
+import asyncio
+import json
+import os
+from telethon import TelegramClient
+
+os.umask(0o077)
+
+async def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("command", choices=["auth", "status", "dialogs", "history", "search"])
+    p.add_argument("--chat")
+    p.add_argument("--query")
+    p.add_argument("--limit", type=int, default=30)
+    a = p.parse_args()
+    if not 1 <= a.limit <= 200:
+        p.error("limit must be 1..200")
+    if a.command == "history" and not a.chat:
+        p.error("history requires --chat")
+    if a.command == "search" and not a.query:
+        p.error("search requires --query")
+    client = TelegramClient("/data/account", int(os.environ["TG_API_ID"]), os.environ["TG_API_HASH"])
+    await client.connect()
+    try:
+        if a.command == "auth":
+            await client.start()
+            print("Authorized")
+            return
+        authorized = await client.is_user_authorized()
+        if a.command == "status":
+            print(json.dumps({"authorized": authorized}))
+            return
+        if not authorized:
+            raise SystemExit("Run auth interactively first")
+        if a.command == "dialogs":
+            rows = [{"id": d.id, "name": d.name} async for d in client.iter_dialogs(limit=a.limit)]
+        else:
+            chat = a.chat
+            if chat and chat.lstrip("-").isdigit():
+                chat = int(chat)
+                await client.get_dialogs()
+            rows = []
+            async for m in client.iter_messages(chat, search=a.query if a.command == "search" else None, limit=a.limit):
+                rows.append({"id": m.id, "chat_id": m.chat_id, "sender_id": m.sender_id, "date": m.date.isoformat() if m.date else None, "text": m.message})
+        print(json.dumps(rows, ensure_ascii=False))
+    finally:
+        await client.disconnect()
+
+if __name__ == "__main__":
+    asyncio.run(main())
