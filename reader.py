@@ -2,7 +2,8 @@ import argparse
 import asyncio
 import json
 import os
-from telethon import TelegramClient
+from telethon import TelegramClient, errors
+from getpass import getpass
 
 os.umask(0o077)
 
@@ -23,7 +24,17 @@ async def main():
     await client.connect()
     try:
         if a.command == "auth":
-            await client.start()
+            if not await client.is_user_authorized():
+                phone = input('Phone (+country code): ').strip()
+                sent = await client.send_code_request(phone)
+                print('Delivery:', type(sent.type).__name__, flush=True)
+                print('Next delivery:', type(sent.next_type).__name__ if sent.next_type else 'none', flush=True)
+                print('Timeout:', sent.timeout, flush=True)
+                code = getpass('Telegram code: ')
+                try:
+                    await client.sign_in(phone, code, phone_code_hash=sent.phone_code_hash)
+                except errors.SessionPasswordNeededError:
+                    await client.sign_in(password=getpass('2FA password: '))
             print("Authorized")
             return
         authorized = await client.is_user_authorized()
